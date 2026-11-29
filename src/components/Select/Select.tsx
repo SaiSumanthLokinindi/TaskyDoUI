@@ -9,9 +9,9 @@ import {
 import styled, { css } from 'styled-components';
 import {
     sharedInputStyles,
-    sharedLableStyles,
+    sharedLabelStyles,
     StyledInfo,
-} from '../Input/input';
+} from '../Input/input.styles';
 
 export interface SelectOption<T = string> {
     label: string;
@@ -38,7 +38,7 @@ const StyledInputWrapper = styled.div`
 `;
 
 const StyledLabel = styled.label`
-    ${sharedLableStyles}
+    ${sharedLabelStyles}
 `;
 
 const SelectContainer = styled.div`
@@ -89,15 +89,17 @@ const Arrow = styled.span<{ $isOpen: boolean }>`
 const Dropdown = styled.ul<{ $isOpen: boolean; $openAbove: boolean }>`
     ${({ $isOpen, $openAbove }) => css`
         position: absolute;
-        ${$openAbove
-            ? css`
-                  bottom: calc(100% + 8px);
-                  top: auto;
-              `
-            : css`
-                  top: calc(100% + 8px);
-                  bottom: auto;
-              `}
+        ${
+            $openAbove
+                ? css`
+                      bottom: calc(100% + 8px);
+                      top: auto;
+                  `
+                : css`
+                      top: calc(100% + 8px);
+                      bottom: auto;
+                  `
+        }
         left: 0;
         right: 0;
         background-color: rgba(30, 30, 30, 0.85);
@@ -115,15 +117,19 @@ const Dropdown = styled.ul<{ $isOpen: boolean; $openAbove: boolean }>`
         overflow-y: auto;
         opacity: ${$isOpen ? 1 : 0};
         visibility: ${$isOpen ? 'visible' : 'hidden'};
-        transform: ${$isOpen
-            ? 'translateY(0)'
-            : $openAbove
-            ? 'translateY(12px)'
-            : 'translateY(-12px)'};
+        transform: ${
+            $isOpen
+                ? 'translateY(0)'
+                : $openAbove
+                  ? 'translateY(12px)'
+                  : 'translateY(-12px)'
+        };
         transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
-        box-shadow: ${$openAbove
-            ? '0 -10px 30px rgba(0, 0, 0, 0.5)'
-            : '0 10px 30px rgba(0, 0, 0, 0.5)'};
+        box-shadow: ${
+            $openAbove
+                ? '0 -10px 30px rgba(0, 0, 0, 0.5)'
+                : '0 10px 30px rgba(0, 0, 0, 0.5)'
+        };
     `}
 `;
 
@@ -139,17 +145,21 @@ const Option = styled.li<{ $isSelected: boolean; $isHighlighted: boolean }>`
         background-color: transparent;
         transition: background-color 0.15s ease;
 
-        ${$isSelected &&
-        css`
-            background-color: ${theme.baseColors.tertiary};
-            color: white;
-        `}
+        ${
+            $isSelected &&
+            css`
+                background-color: ${theme.baseColors.tertiary};
+                color: white;
+            `
+        }
 
-        ${$isHighlighted &&
-        css`
-            background-color: ${theme.baseColors.secondaryHover};
-            color: white;
-        `}
+        ${
+            $isHighlighted &&
+            css`
+                background-color: ${theme.baseColors.secondaryHover};
+                color: white;
+            `
+        }
 
         &:hover {
             background-color: ${theme.baseColors.secondaryHover};

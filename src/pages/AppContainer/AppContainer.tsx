@@ -1,7 +1,6 @@
 import { memo, useRef, useEffect } from 'react';
 import { IoAdd } from 'react-icons/io5';
 import UserInfo from 'src/components/UserInfo/UserInfo';
-import Image from '../../components/Image/Image';
 import Navigation, {
     StyledNavigation,
 } from 'src/components/Navigation/Navigation';
@@ -21,6 +20,7 @@ import {
     fetchRecentlyCompletedTasks,
     fetchUpcomingTasks,
 } from 'src/store/Task/TaskSlice';
+import { BiTask } from 'react-icons/bi';
 
 const StyledFlex = styled(Flex)(({ theme: { spacing, breakpoints } }) => {
     return css`
@@ -142,7 +142,10 @@ const AppContainer = memo(() => {
 
     const openAddTaskModal = () => {
         openModal({
-            title: 'New Task',
+            title: {
+                label: 'New Task',
+                icon: <BiTask />,
+            },
             body: <EditTask />,
             actions: [
                 {

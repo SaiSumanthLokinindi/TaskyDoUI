@@ -13,9 +13,14 @@ import {
     StyledModalBody,
     StyledModalFooter,
 } from './Modal.styles';
+import Flex from '../Flex/flex';
+import { useTheme } from 'styled-components';
 
 export interface ModalProps {
-    title: string;
+    title: {
+        label: string;
+        icon?: ReactNode;
+    };
     body: ReactNode;
     actions?: Action[];
     onDismiss?: () => void;
@@ -37,6 +42,7 @@ const Modal = memo(
         onExitComplete,
     }: ModalViewProps) => {
         const isMobile = !useBreakpoint('md');
+        const theme = useTheme();
 
         const ModalComponent: ElementType = isMobile
             ? StyledModalMobile
@@ -58,7 +64,10 @@ const Modal = memo(
                         justifyContent="space-between"
                         alignItems="center"
                     >
-                        <Text size="sm">{title}</Text>
+                        <Flex columnGap={theme.spacing} alignItems="center">
+                            {title.icon && title.icon}
+                            <Text size="sm">{title.label}</Text>
+                        </Flex>
                         <Button onClick={onRequestClose} variant="basic">
                             <GrClose />
                         </Button>

@@ -181,7 +181,7 @@ const SignUp = memo(
                         }}
                         onFocus={() => {
                             setSignUpPasswordInfo(
-                                'password should be at least 8 characters long, it should contain a lowercase, uppercase, number and a special character',
+                                'Password should be at least 8 characters long, it should contain a lowercase, uppercase, number and a special character',
                             );
                         }}
                         info={

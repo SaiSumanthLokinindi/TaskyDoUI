@@ -1,7 +1,7 @@
 import styled, { keyframes, css } from "styled-components";
 import { StyledButton } from "../Button/button";
 import Card from "../Card/card";
-import Flex from "../Flex/flex";
+import Flex, { StyledFlex } from "../Flex/flex";
 import { StyledText } from "../Text/Text";
 
 export const StyledBackdrop = styled.div`
@@ -105,6 +105,10 @@ export const StyledModalHeader = styled(Flex)(({ theme }) => {
             display: flex;
             align-items: center;
             border-radius: 50%;
+        }
+
+        ${StyledFlex} > ${StyledText}{
+            line-height: 2;
         }
     `;
 });

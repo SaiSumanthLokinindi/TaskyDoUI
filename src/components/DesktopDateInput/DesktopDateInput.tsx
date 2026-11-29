@@ -11,9 +11,9 @@ import { GoCalendar } from 'react-icons/go';
 import styled from 'styled-components';
 import {
     sharedInputStyles,
-    sharedLableStyles,
+    sharedLabelStyles,
     StyledInfo,
-} from '../Input/input';
+} from '../Input/input.styles';
 import Dialog from '../Dialog/Dialog';
 import { DayPicker } from 'react-day-picker';
 import 'react-day-picker/dist/style.css';
@@ -37,7 +37,7 @@ const StyledInputWrapper = styled.div`
 `;
 
 const StyledLabel = styled.label`
-    ${sharedLableStyles}
+    ${sharedLabelStyles}
 `;
 
 const StyledPlaceholderLabel = styled.span`
