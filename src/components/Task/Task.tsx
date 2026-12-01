@@ -4,9 +4,9 @@ import Flex, { StyledFlex } from '../Flex/flex';
 import Text from '../Text/Text';
 import Badge from '../Badge/Badge';
 import { TaskProps } from './Task.types';
-import { useCallback, useMemo, MouseEvent, useState } from 'react';
+import { useCallback, useMemo, MouseEvent, useState, useEffect } from 'react';
 import Checkbox, { StyledCheckbox } from '../Checkbox/Checkbox';
-import { formatDueDate } from 'src/utils/dates';
+import { formatDueDate, isAfter, TODAY } from 'src/utils/dates';
 import { useDispatch } from 'react-redux';
 import { AppDispatch } from 'src/store';
 import { deleteTask, updateTaskCompletion } from 'src/store/Task/TaskThunks';
@@ -53,8 +53,8 @@ const StyledTaskCard = styled(Card)<{
         }
 
         ${StyledCheckbox} {
-            margin-block-start: 3px;
-            margin-inline-start: 0;
+            margin-block: calc((1.5em - 16px) / 2);
+            margin-inline: calc((1.5em - 16px) / 2);
         }
 
         &:active:not(:has(${StyledCheckbox}:active, ${StyledButton}:active)) {
@@ -94,6 +94,7 @@ const StyledTaskLabel = styled.span<{ $completed?: boolean }>(
             font-size: 0.85rem;
             line-height: 1.5;
             display: -webkit-box;
+            line-clamp: 3;
             -webkit-line-clamp: 3;
             -webkit-box-orient: vertical;
             overflow: hidden;
@@ -162,6 +163,7 @@ const Task = ({
     id,
     label,
     completed,
+    scheduleDate,
     dueDate,
     priority,
     animationDelay,
@@ -176,6 +178,18 @@ const Task = ({
         if (!dueDate) return null;
         return formatDueDate(dueDate);
     }, [dueDate]);
+
+    const scheduleDateInfo = useMemo(() => {
+        if (!scheduleDate || !isAfter(scheduleDate, TODAY)) return;
+        return `Scheduled for ${new Date(scheduleDate).toLocaleDateString(
+            'en-GB',
+            {
+                day: 'numeric',
+                month: 'short',
+                year: '2-digit',
+            },
+        )} `;
+    }, [scheduleDate]);
 
     const handleTaskCompletionChange = async (
         e?: React.ChangeEvent<HTMLInputElement>,
@@ -252,7 +266,10 @@ const Task = ({
                                 label={priorityMeta.label}
                             />
                         )}
-                        {dueDateInfo && (
+                        {scheduleDateInfo && (
+                            <Text variant="helper">{scheduleDateInfo}</Text>
+                        )}
+                        {!scheduleDateInfo && dueDateInfo && (
                             <Text variant="helper">{dueDateInfo}</Text>
                         )}
                     </Flex>

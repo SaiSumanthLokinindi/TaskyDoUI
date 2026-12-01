@@ -44,7 +44,11 @@ const Insights = memo(() => {
     const dueTodayCount = useMemo(() => {
         let count = 0;
         myDayTasks.forEach((task) => {
-            if (task.dueDate && isToday(task.dueDate)) {
+            if (
+                task.dueDate &&
+                isToday(task.dueDate) &&
+                !task.status?.completed
+            ) {
                 count++;
             }
         });

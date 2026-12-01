@@ -5,6 +5,7 @@ export interface TaskProps {
     id: TaskInfo['id'];
     label: TaskInfo['label'];
     completed?: boolean;
+    scheduleDate?: TaskInfo['scheduleDate'];
     dueDate?: TaskInfo['dueDate'];
     priority?: PriorityValue;
     animationDelay?: number;

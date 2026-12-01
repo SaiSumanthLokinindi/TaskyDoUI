@@ -1,3 +1,7 @@
+
+export const TODAY = new Date().toISOString().slice(0, 10);
+
+
 export const formatDueDate = (dueDate: Date | string): string => {
     const now = new Date();
     const due = new Date(dueDate);

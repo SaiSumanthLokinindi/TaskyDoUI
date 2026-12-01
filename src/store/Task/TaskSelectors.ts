@@ -1,9 +1,10 @@
 import { createSelector } from '@reduxjs/toolkit';
 import { RootState } from '..';
-import { isAfter, isSameDate } from 'src/utils/dates';
+import { isAfter, isSameDate, TODAY } from 'src/utils/dates';
 import { TaskInfo } from './Task.types';
+import { isOverdueTask } from './TaskUtils';
 
-const TODAY = new Date().toISOString().slice(0, 10);
+
 
 const selectToday = () => TODAY;
 
@@ -32,11 +33,11 @@ export const selectMyDayTasks = createSelector(
             const scheduleDate = task.scheduleDate?.slice(0, 10);
             const dueDate = task.dueDate?.slice(0, 10);
 
-            if (!scheduleDate) return true;
-            else if (isSameDate(scheduleDate, today)) return true;
-            else if (dueDate && isSameDate(dueDate, today)) return true;
+            if (!scheduleDate && !task.status?.completed && (dueDate && !isOverdueTask(dueDate))) return true;
+            else if (scheduleDate && isSameDate(scheduleDate, today)) return true;
+            else if (dueDate && isSameDate(dueDate, today) && !task.status?.completed) return true;
             else return false;
-        });
+        }).sort((a,b)=> b.priority - a.priority);
     },
 );
 
@@ -62,7 +63,7 @@ export const selectUpcomingTasks = createSelector(
 
             if (scheduleDate && isAfter(scheduleDate, today) && !task.status?.completed) return true;
             else return false;
-        });
+        }).sort((a,b)=> new Date(a.scheduleDate as string).setHours(0,0,0,0)- new Date(b.scheduleDate as string).setHours(0,0,0,0));
     },
 );
 

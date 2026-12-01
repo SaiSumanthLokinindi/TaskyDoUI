@@ -106,6 +106,7 @@ const TaskList = memo(({ label, tasks, loading }: TaskListProps) => {
                                 label={task.label}
                                 completed={task.status?.completed}
                                 dueDate={task.dueDate}
+                                scheduleDate={task.scheduleDate}
                                 priority={task.priority}
                                 animationDelay={index * 0.5}
                                 onClick={taskClickHandler}
