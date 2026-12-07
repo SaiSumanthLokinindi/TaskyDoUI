@@ -31,7 +31,7 @@ const StyledFlex = styled(Flex)(({ theme: { spacing, breakpoints } }) => {
         min-height: 0;
 
         @media (max-width: calc(${breakpoints.md} - 1px)) {
-            padding: calc(2.5 * ${spacing});
+            padding: calc(2 * ${spacing});
             padding-block-start: calc(4 * ${spacing});
 
             ${StyledNavigation} {
