@@ -1,13 +1,32 @@
-import { memo, FC, ReactNode, useState } from 'react';
-import Text, { StyledText } from '../Text/Text';
-import Flex, { StyledFlex } from '../Flex/flex';
-import styled, { css, useTheme } from 'styled-components';
-import { StyledImage } from '../Image/Image';
-import Card from '../Card/card';
+import {
+    memo,
+    FC,
+    ReactNode,
+    useState,
+    useEffect,
+    useRef,
+    useCallback,
+} from 'react';
+import Text from '../Text/Text';
+import Flex from '../Flex/flex';
+import { useTheme } from 'styled-components';
+import {
+    StyledUserInfo,
+    StyledInitials,
+    StyledUserDetails,
+    StyledEditableUserDetails,
+    StyledChangePasswordContainer,
+    StyledUserMeta,
+    StyledLogoutButton,
+} from './UserInfo.styles';
 import { useModal } from '../Modal/ModalContext';
-import { clearUserProfile, type UserInfo } from 'src/store/User/UserSlice';
+import {
+    clearUserProfile,
+    setUserProfile,
+    type UserInfo,
+} from 'src/store/User/UserSlice';
 import axios from 'src/axios-instance/axios-instance';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
     FaCalendarAlt,
@@ -16,13 +35,23 @@ import {
     FaUserCircle,
 } from 'react-icons/fa';
 import Input from '../Input/input';
-import { HiOutlineMail } from 'react-icons/hi';
-import { CiMail } from 'react-icons/ci';
-import { MdOutlineEmail } from 'react-icons/md';
+import { MdLogout, MdOutlineEmail } from 'react-icons/md';
 import { RiLockPasswordLine } from 'react-icons/ri';
 import { IoEyeOutline } from 'react-icons/io5';
 import Button from '../Button/button';
 import useBreakpoint from 'src/hooks/useBreakpoint';
+import { useForm } from 'src/hooks/useForm';
+import {
+    conditionalRequiredValidator,
+    fieldRequiredValidator,
+    fieldValueSimilarityValidator,
+    passwordCriteriaValidator,
+} from 'src/utils/validators';
+import { BaseUIProps } from 'src/types/base.types';
+import { HiOutlineSave } from 'react-icons/hi';
+import { AuthResponse } from 'src/contexts/AuthContext/AuthContext';
+import { RootState } from 'src/store';
+import { getTimeAgo } from 'src/utils/dates';
 
 export interface UserInfoProps {
     /** User image prop */
@@ -42,112 +71,13 @@ export interface UserInfoProps {
     loading?: boolean;
 }
 
-const StyledUserInfo = styled(Card)(({ theme }) => {
-    return css`
-        display: flex;
-        column-gap: calc(1.5 * ${theme.spacing});
-        width: max-content;
-        align-items: center;
-        padding: calc(1 * ${theme.spacing});
-        border: 1.5px solid ${theme.baseColors.secondary};
-        transition: border-color 0.2s ease;
-
-        ${StyledImage} {
-            max-height: 40px;
-            max-width: 40px;
-            border-radius: 100%;
-        }
-
-        div > ${StyledText} {
-            line-height: 1;
-        }
-
-        &:hover {
-            border-color: ${theme.baseColors.tertiary};
-            cursor: pointer;
-        }
-    `;
-});
-
-const StyledInitials = styled(Flex)(({
-    theme: {
-        spacing,
-        components: {
-            text: { size },
-        },
-    },
-}) => {
-    return css`
-        width: 40px;
-        height: 40px;
-        background-color: gray;
-        box-sizing: border-box;
-        border-radius: 100%;
-        vertical-align: middle;
-        padding: calc(0.5 * ${spacing});
-
-        span {
-            font-size: ${size.md};
-            font-weight: 700;
-            letter-spacing: 1px;
-        }
-    `;
-});
-
-const StyledUserDetails = styled(Flex)(({ theme }) => {
-    return css`
-        background-color: ${theme.palette.gray800};
-        border-radius: 1rem;
-        padding: calc(2 * ${theme.spacing});
-
-        & > ${StyledInitials} {
-            height: 4rem;
-            width: 4rem;
-
-            span {
-                font-size: ${theme.components.text.size.xl};
-            }
-        }
-
-        &:last-child > div:last-child > div:last-child {
-            align-self: center;
-        }
-    `;
-});
-
-const StyledEditableUserDetails = styled(Flex)(({ theme }) => {
-    return css`
-        & > div > div > ${StyledText} {
-            font-weight: 700;
-        }
-    `;
-});
-
-const StyledChangePasswordContainer = styled(Flex)(({ theme }) => {
-    return css`
-        background-color: ${theme.palette.gray800};
-        border-radius: 1rem;
-        padding: calc(2 * ${theme.spacing});
-    `;
-});
-
-const StyledUserMeta = styled(Text)(({ theme }) => {
-    return css`
-        padding: ${theme.spacing};
-        background-color: ${theme.palette.gray700};
-        border-radius: 0.325rem;
-        display: flex;
-        align-items: center;
-
-        svg {
-            margin-inline-end: ${theme.spacing};
-        }
-    `;
-});
-
-const Initials = ({ name }: { name: string }) => {
+const Initials = ({ name, ...restProps }: { name: string } & BaseUIProps) => {
     return (
-        <StyledInitials alignItems="center" justifyContent="center">
+        <StyledInitials
+            {...restProps}
+            alignItems="center"
+            justifyContent="center"
+        >
             <span>
                 {name
                     .split(' ')
@@ -160,9 +90,211 @@ const Initials = ({ name }: { name: string }) => {
     );
 };
 
-const UserProfile = memo(({ name, email }: UserInfo) => {
+const UserProfile = memo(({ onUserLogout }: { onUserLogout: () => void }) => {
+    const { name, email, createdAt, passwordUpdatedAt } = useSelector(
+        (state: RootState) => {
+            return {
+                name: state.user.profile.name,
+                email: state.user.profile.email,
+                createdAt: state.user.meta.createdAt,
+                passwordUpdatedAt: state.user.meta.passwordUpdatedAt,
+            };
+        },
+    );
     const theme = useTheme();
     const isMobile = !useBreakpoint('md');
+    const dispatch = useDispatch();
+
+    const [logoutProgress, setLogoutProgress] = useState(false);
+    const [saveProgress, setSaveProgress] = useState(false);
+    const [
+        toggleCurrentPasswordVisibility,
+        setToggleCurrentPasswordVisibility,
+    ] = useState(false);
+    const [toggleNewPasswordVisibility, setToggleNewPasswordVisibility] =
+        useState(false);
+    const [
+        toggleConfirmPasswordVisibility,
+        setToggleConfirmPasswordVisibility,
+    ] = useState(false);
+
+    const { setActions } = useModal();
+
+    const {
+        data: formData,
+        errors: formErrors,
+        registerInput,
+        deregisterInput,
+        setFieldValue,
+        runAllValidators,
+        resetFieldError,
+    } = useForm();
+
+    useEffect(() => {
+        registerInput({
+            name: 'name',
+            defaultValue: name,
+            validators: [fieldRequiredValidator('name')],
+        });
+        registerInput({
+            name: 'email',
+            defaultValue: email,
+            validators: [fieldRequiredValidator('email')],
+        });
+        registerInput({
+            name: 'currentPassword',
+            validators: [
+                conditionalRequiredValidator('currentPassword', [
+                    'newPassword',
+                    'confirmPassword',
+                ]),
+            ],
+        });
+        registerInput({
+            name: 'newPassword',
+            validators: [
+                passwordCriteriaValidator('newPassword', 'invalid password'),
+                conditionalRequiredValidator('newPassword', [
+                    'currentPassword',
+                    'confirmPassword',
+                ]),
+                fieldValueSimilarityValidator(
+                    'currentPassword',
+                    'newPassword',
+                    'New password cannot be same as current password',
+                    false,
+                ),
+            ],
+        });
+        registerInput({
+            name: 'confirmPassword',
+            validators: [
+                fieldValueSimilarityValidator(
+                    'newPassword',
+                    'confirmPassword',
+                    'Password does not match',
+                    true,
+                ),
+                conditionalRequiredValidator('confirmPassword', [
+                    'newPassword',
+                    'currentPassword',
+                ]),
+            ],
+        });
+
+        return () => {
+            deregisterInput(
+                'name',
+                'email',
+                'currentPassword',
+                'newPassword',
+                'confirmPassword',
+            );
+        };
+    }, [registerInput, deregisterInput, name, email]);
+
+    const handleLogout = useCallback(() => {
+        setLogoutProgress(true);
+        axios
+            .post('user/logout')
+            .then((response) => {
+                if (response.status === 200) {
+                    onUserLogout();
+                }
+            })
+            .catch((err) => {
+                console.error('failed to logout user', err);
+            })
+            .finally(() => {
+                setLogoutProgress(false);
+            });
+    }, [onUserLogout]);
+
+    const resetPasswordFields = useCallback(() => {
+        setFieldValue('currentPassword', '');
+        setFieldValue('newPassword', '');
+        setFieldValue('confirmPassword', '');
+    }, [setFieldValue]);
+
+    const handleSaveChanges = useCallback(() => {
+        if (runAllValidators()) return;
+
+        const updates: {
+            name?: string;
+            email?: string;
+            password?: string;
+            currentPassword?: string;
+        } = {};
+
+        if (name !== formData.name) updates.name = formData.name as string;
+        if (email !== formData.email) updates.email = formData.email as string;
+        if (formData.currentPassword)
+            updates.currentPassword = formData.currentPassword as string;
+        if (formData.newPassword)
+            updates.password = formData.newPassword as string;
+
+        if (Object.keys(updates).length === 0) return;
+
+        setSaveProgress(true);
+        axios
+            .patch<AuthResponse>('/user', updates)
+            .then((response) => {
+                if (response.status === 200) {
+                    if (response.data.token)
+                        localStorage.setItem(
+                            'accessToken',
+                            response.data.token,
+                        );
+                    dispatch(setUserProfile(response.data.user));
+                    resetPasswordFields();
+                }
+            })
+            .catch((err) => {
+                console.error('Failed to update user details', err);
+            })
+            .finally(() => {
+                setSaveProgress(false);
+            });
+    }, [
+        runAllValidators,
+        formData,
+        name,
+        email,
+        dispatch,
+        resetPasswordFields,
+    ]);
+
+    useEffect(() => {
+        setActions([
+            ...(isMobile
+                ? [
+                      {
+                          label: 'Logout',
+                          onClick: handleLogout,
+                          variant: 'basic' as const,
+                          progress: logoutProgress,
+                          icon: <MdLogout />,
+                      },
+                  ]
+                : []),
+
+            {
+                label: 'Save changes',
+                onClick: handleSaveChanges,
+                variant: 'primary',
+                icon: <HiOutlineSave />,
+                progress: saveProgress,
+            },
+        ]);
+    }, [
+        setActions,
+        logoutProgress,
+        handleLogout,
+        handleSaveChanges,
+        isMobile,
+        saveProgress,
+    ]);
+
     return (
         <Flex direction="column" rowGap={`calc(3 * ${theme.spacing})`} grow={1}>
             <StyledUserDetails
@@ -170,7 +302,7 @@ const UserProfile = memo(({ name, email }: UserInfo) => {
                 direction={isMobile ? 'column' : 'row'}
                 alignItems={isMobile ? 'center' : 'stretch'}
             >
-                <Initials name={name} />
+                <Initials name={name} style={{ alignSelf: 'center' }} />
                 <Flex justifyContent="space-between" grow={1}>
                     <Flex
                         direction="column"
@@ -181,12 +313,35 @@ const UserProfile = memo(({ name, email }: UserInfo) => {
                         <Text variant="helper">{email}</Text>
                     </Flex>
                     {!isMobile && (
-                        <StyledUserMeta variant="helper">
-                            <FaCalendarAlt
-                                style={{ color: theme.baseColors.tertiary }}
-                            />
-                            Member since Nov 2024
-                        </StyledUserMeta>
+                        <Flex
+                            justifyContent="center"
+                            direction="column"
+                            rowGap={theme.spacing}
+                        >
+                            <StyledUserMeta variant="helper">
+                                <FaCalendarAlt
+                                    style={{
+                                        color: theme.baseColors.tertiary,
+                                    }}
+                                />
+                                Member since{' '}
+                                {new Date(createdAt as Date).toLocaleDateString(
+                                    'en-GB',
+                                    {
+                                        month: 'short',
+                                        year: 'numeric',
+                                    },
+                                )}
+                            </StyledUserMeta>
+                            <StyledLogoutButton
+                                variant="basic"
+                                onClick={handleLogout}
+                                progress={logoutProgress}
+                            >
+                                <MdLogout />
+                                <Text variant="helper">Logout</Text>
+                            </StyledLogoutButton>
+                        </Flex>
                     )}
                 </Flex>
             </StyledUserDetails>
@@ -195,17 +350,27 @@ const UserProfile = memo(({ name, email }: UserInfo) => {
                 flexWrap={isMobile ? 'wrap' : 'nowrap'}
             >
                 <Input
-                    defaultValue={name}
+                    value={formData.name as string}
+                    onChange={(e) => {
+                        resetFieldError('name');
+                        setFieldValue('name', e.target.value);
+                    }}
                     label="FULL NAME"
                     initialAdornment={
                         <Flex style={{ opacity: 0.5 }} alignItems="center">
                             <FaRegUser />
                         </Flex>
                     }
+                    status={formErrors.name?.length ? 'error' : undefined}
+                    info={formErrors.name}
                 />
                 <Input
                     type="email"
-                    defaultValue={email}
+                    value={formData.email as string}
+                    onChange={(e) => {
+                        resetFieldError('email');
+                        setFieldValue('email', e.target.value);
+                    }}
                     label="EMAIL ADDRESS"
                     initialAdornment={
                         <Flex
@@ -219,6 +384,8 @@ const UserProfile = memo(({ name, email }: UserInfo) => {
                             <MdOutlineEmail />
                         </Flex>
                     }
+                    status={formErrors.email?.length ? 'error' : undefined}
+                    info={formErrors.email}
                 />
             </StyledEditableUserDetails>
             <StyledChangePasswordContainer
@@ -232,26 +399,48 @@ const UserProfile = memo(({ name, email }: UserInfo) => {
                         />
                         <Text size="md">Change Password</Text>
                     </Flex>
-                    <StyledUserMeta variant="helper">
-                        <FaHistory
-                            style={{ color: theme.baseColors.tertiary }}
-                        />
-                        Last changed 3 months ago
-                    </StyledUserMeta>
+                    {!isMobile && passwordUpdatedAt && (
+                        <StyledUserMeta variant="helper">
+                            <FaHistory
+                                style={{ color: theme.baseColors.tertiary }}
+                            />
+                            Last changed {getTimeAgo(passwordUpdatedAt)}
+                        </StyledUserMeta>
+                    )}
                 </Flex>
                 <Flex>
                     <Input
                         label="CURRENT PASSWORD"
-                        type="password"
+                        type={
+                            toggleCurrentPasswordVisibility
+                                ? 'text'
+                                : 'password'
+                        }
+                        value={formData.currentPassword as string}
+                        onChange={(e) => {
+                            resetFieldError('currentPassword');
+                            setFieldValue('currentPassword', e.target.value);
+                        }}
                         placeholder="*************"
                         endAdornment={
                             <Button
                                 variant="simple"
                                 style={{ padding: theme.spacing }}
+                                onClick={() => {
+                                    setToggleCurrentPasswordVisibility(
+                                        (prev) => !prev,
+                                    );
+                                }}
                             >
                                 <IoEyeOutline />
                             </Button>
                         }
+                        status={
+                            formErrors.currentPassword?.length
+                                ? 'error'
+                                : undefined
+                        }
+                        info={formErrors.currentPassword}
                     />
                 </Flex>
                 <Flex
@@ -259,32 +448,66 @@ const UserProfile = memo(({ name, email }: UserInfo) => {
                     flexWrap={isMobile ? 'wrap' : 'nowrap'}
                 >
                     <Input
-                        type="password"
+                        type={toggleNewPasswordVisibility ? 'text' : 'password'}
                         label="NEW PASSWORD"
+                        value={formData.newPassword as string}
+                        onChange={(e) => {
+                            resetFieldError('newPassword');
+                            setFieldValue('newPassword', e.target.value);
+                        }}
                         placeholder="Minimun 8 characters"
                         endAdornment={
                             <Button
                                 variant="simple"
                                 style={{ padding: theme.spacing }}
+                                onClick={() => {
+                                    setToggleNewPasswordVisibility(
+                                        (prev) => !prev,
+                                    );
+                                }}
                             >
                                 <IoEyeOutline />
                             </Button>
                         }
                         style={{ flexGrow: 1 }}
+                        status={
+                            formErrors.newPassword?.length ? 'error' : undefined
+                        }
+                        info={formErrors.newPassword}
                     />
                     <Input
-                        type="password"
+                        type={
+                            toggleConfirmPasswordVisibility
+                                ? 'text'
+                                : 'password'
+                        }
                         label="CONFIRM NEW PASSWORD"
+                        value={formData.confirmPassword as string}
+                        onChange={(e) => {
+                            resetFieldError('confirmPassword');
+                            setFieldValue('confirmPassword', e.target.value);
+                        }}
                         placeholder="Repeat new password"
                         endAdornment={
                             <Button
                                 variant="simple"
                                 style={{ padding: theme.spacing }}
+                                onClick={() => {
+                                    setToggleConfirmPasswordVisibility(
+                                        (prev) => !prev,
+                                    );
+                                }}
                             >
                                 <IoEyeOutline />
                             </Button>
                         }
                         style={{ flexGrow: 1 }}
+                        status={
+                            formErrors.confirmPassword?.length
+                                ? 'error'
+                                : undefined
+                        }
+                        info={formErrors.confirmPassword}
                     />
                 </Flex>
                 <Text variant="helper">
@@ -302,7 +525,15 @@ const UserInfo: FC<UserInfoProps> = memo(
         const { openModal, closeModal } = useModal();
         const dispatch = useDispatch();
         const navigate = useNavigate();
-        const [logoutProgress, setLogoutProgress] = useState(false);
+        const userLoggedOut = useRef(false);
+
+        const handleLogoutComplete = () => {
+            if (userLoggedOut.current) {
+                dispatch(clearUserProfile());
+                localStorage.removeItem('accessToken');
+                navigate('/login', { replace: true });
+            }
+        };
 
         const handleClick = () => {
             openModal({
@@ -310,33 +541,17 @@ const UserInfo: FC<UserInfoProps> = memo(
                     label: 'User Profile',
                     icon: <FaUserCircle />,
                 },
-                body: <UserProfile name={primary} email={email} />,
-                actions: [
-                    {
-                        label: 'Logout',
-                        onClick: () => {
-                            setLogoutProgress(true);
-                            axios
-                                .post('user/logout')
-                                .then((response) => {
-                                    if (response.status === 200) {
-                                        closeModal();
-                                        dispatch(clearUserProfile());
-                                        localStorage.removeItem('accessToken');
-                                        navigate('/login', { replace: true });
-                                    }
-                                })
-                                .catch((err) => {
-                                    console.error('failed to logout user', err);
-                                })
-                                .finally(() => {
-                                    setLogoutProgress(false);
-                                });
-                        },
-                        variant: 'primary',
-                        progress: logoutProgress,
-                    },
-                ],
+                body: (
+                    <UserProfile
+                        name={primary}
+                        email={email}
+                        onUserLogout={() => {
+                            userLoggedOut.current = true;
+                            closeModal();
+                        }}
+                    />
+                ),
+                onDismiss: handleLogoutComplete,
             });
         };
 

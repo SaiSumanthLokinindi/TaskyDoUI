@@ -70,6 +70,7 @@ const Login = memo(
                                 'accessToken',
                                 response.data.token,
                             );
+
                             dispatch(setUserProfile(response.data.user));
                             navigate('/');
                         }

@@ -16,7 +16,7 @@ import { AppDispatch } from 'src/store';
 import {
     setUserInfoLoading,
     setUserProfile,
-    UserInfo,
+    UserState,
 } from 'src/store/User/UserSlice';
 
 type Auth = {
@@ -24,7 +24,9 @@ type Auth = {
     setIsAuthenticated: Dispatch<SetStateAction<boolean>>;
 };
 
-export type AuthResponse = { user: UserInfo } & { token: string };
+export type AuthResponse = { user: Omit<UserState, 'loading'> } & {
+    token: string;
+};
 
 export const AuthContext = createContext<Auth>({
     isAuthenticated: false,
@@ -47,10 +49,15 @@ const AuthProvider = memo(({ children }: PropsWithChildren) => {
 
         dispatch(setUserInfoLoading(true));
         axios
-            .get('/user')
+            .get<AuthResponse>('/user')
             .then((response) => {
                 if (response.status === 200) {
-                    dispatch(setUserProfile(response.data.user as UserInfo));
+                    dispatch(
+                        setUserProfile({
+                            profile: response.data.user.profile,
+                            meta: response.data.user.meta,
+                        }),
+                    );
                     console.log('User authenticated');
                     setIsAuthenticated(true);
                 } else {

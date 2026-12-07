@@ -265,7 +265,7 @@ export const useForm = () => {
 
             return hasError;
         },
-        [formState.data, dispatch],
+        [formState.data, dispatch, formState.validators],
     );
 
     return {

@@ -4,7 +4,7 @@ import Flex, { StyledFlex } from '../Flex/flex';
 import Text from '../Text/Text';
 import Badge from '../Badge/Badge';
 import { TaskProps } from './Task.types';
-import { useCallback, useMemo, MouseEvent, useState, useEffect } from 'react';
+import { useCallback, useMemo, MouseEvent, useState } from 'react';
 import Checkbox, { StyledCheckbox } from '../Checkbox/Checkbox';
 import { formatDueDate, isAfter, TODAY } from 'src/utils/dates';
 import { useDispatch } from 'react-redux';

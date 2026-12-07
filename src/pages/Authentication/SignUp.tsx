@@ -7,7 +7,10 @@ import {
     useEffect,
     useState,
 } from 'react';
-import { fieldRequiredValidator } from 'src/utils/validators';
+import {
+    fieldRequiredValidator,
+    passwordCriteriaValidator,
+} from 'src/utils/validators';
 import { useForm } from 'src/hooks/useForm';
 import axios from 'src/axios-instance/axios-instance';
 import { AxiosError } from 'axios';
@@ -78,14 +81,7 @@ const SignUp = memo(
                 name: 'password',
                 validators: [
                     fieldRequiredValidator('password'),
-                    (data) => {
-                        if (!data['password']) return '';
-                        return !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,32}$/.test(
-                            data['password'] as string,
-                        )
-                            ? 'Password should be 8 to 32 characters long, should contain at least one uppercase, lowercase, number and special character '
-                            : '';
-                    },
+                    passwordCriteriaValidator('password'),
                 ],
             });
             return () => {

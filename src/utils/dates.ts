@@ -59,6 +59,31 @@ export const formatDueDate = (dueDate: Date | string): string => {
     return years === 1 ? 'Due in 1 year' : `Due in ${years} years`;
 };
 
+export const getTimeAgo = (date: string | Date): string => {
+    const seconds = Math.floor(
+        (Date.now() - new Date(date).getTime()) / 1000,
+    );
+
+    const intervals: [number, string][] = [
+        [31536000, 'year'],
+        [2592000, 'month'],
+        [604800, 'week'],
+        [86400, 'day'],
+        [3600, 'hour'],
+        [60, 'minute'],
+    ];
+
+    for (const [duration, unit] of intervals) {
+        const value = Math.floor(seconds / duration);
+
+        if (value >= 1) {
+            return `${value} ${unit}${value > 1 ? 's' : ''} ago`;
+        }
+    }
+
+    return 'Just now';
+};
+
 export const isToday = (date: Date | string): boolean => {
     return new Date(date).toDateString() === new Date().toDateString();
 };
