@@ -170,7 +170,6 @@ const AppContainer = memo(() => {
                         })
                         .replace(',', '')
                         .replace(/^(\w+)\s(\d+)\s(\d+)$/, '$2 $1 $3')}
-                    email={email}
                     loading={userLoading}
                 />
                 <StyledNavigationWrapper columnGap="0.5rem" alignItems="center">

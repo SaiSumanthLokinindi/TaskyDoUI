@@ -62,8 +62,6 @@ export interface UserInfoProps {
      * useful to showing any dynamic useful information like tasks due or the date etc
      */
     secondary?: string;
-    /** Email of user */
-    email: string;
     /**
      * @default false
      * user to indicate loading state of user data
@@ -520,7 +518,7 @@ const UserProfile = memo(({ onUserLogout }: { onUserLogout: () => void }) => {
 });
 
 const UserInfo: FC<UserInfoProps> = memo(
-    ({ visual, primary, secondary, email, loading = false }: UserInfoProps) => {
+    ({ visual, primary, secondary, loading = false }: UserInfoProps) => {
         const theme = useTheme();
         const { openModal, closeModal } = useModal();
         const dispatch = useDispatch();
@@ -543,8 +541,6 @@ const UserInfo: FC<UserInfoProps> = memo(
                 },
                 body: (
                     <UserProfile
-                        name={primary}
-                        email={email}
                         onUserLogout={() => {
                             userLoggedOut.current = true;
                             closeModal();

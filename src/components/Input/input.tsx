@@ -1,11 +1,11 @@
 import {
     ChangeEvent,
-    useState,
-    useEffect,
     Ref,
     forwardRef,
     InputHTMLAttributes,
     ReactNode,
+    TextareaHTMLAttributes,
+    useId,
 } from 'react';
 import { useTheme } from 'styled-components';
 import Actions, { Action } from '../Actions/Actions';
@@ -25,8 +25,15 @@ import {
 type InputElement = HTMLInputElement | HTMLTextAreaElement;
 
 export interface InputProps extends BaseUIProps<
-    HTMLInputElement,
-    InputHTMLAttributes<HTMLInputElement>
+    InputElement,
+    Omit<
+        InputHTMLAttributes<HTMLInputElement>,
+        'onChange' | 'value' | 'defaultValue'
+    > &
+        Pick<
+            TextareaHTMLAttributes<HTMLTextAreaElement>,
+            'rows' | 'cols' | 'wrap'
+        >
 > {
     info?: string | string[];
     label?: string;
@@ -34,6 +41,9 @@ export interface InputProps extends BaseUIProps<
     actions?: Action[];
     initialAdornment?: ReactNode;
     endAdornment?: ReactNode;
+    value?: string | number | readonly string[];
+    defaultValue?: string | number | readonly string[];
+    onChange?: (e: ChangeEvent<InputElement>) => void;
 }
 
 const Input = forwardRef<InputElement, InputProps>(
@@ -45,42 +55,33 @@ const Input = forwardRef<InputElement, InputProps>(
             info,
             status,
             label,
-            value: propValue,
+            value,
             actions,
             initialAdornment,
             endAdornment,
+            id: propId,
             ...restProps
         },
         ref,
     ) => {
         const theme = useTheme();
-        const [value, setValue] = useState(propValue ?? defaultValue);
-        const [id] = useState(
-            () => `input-${Math.random().toString(36).substr(2, 9)}`,
-        );
-
-        useEffect(() => {
-            if (propValue !== undefined) {
-                setValue(propValue);
-            }
-        }, [propValue]);
-
-        useEffect(() => {
-            if (propValue === undefined && defaultValue !== undefined) {
-                setValue(defaultValue);
-            }
-        }, [defaultValue, propValue]);
-
-        const handleChange = (
-            e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-        ) => {
-            if (propValue === undefined) {
-                setValue(e.currentTarget.value);
-            }
-            onChange?.(e as ChangeEvent<HTMLInputElement>);
-        };
-
+        const generatedId = useId();
+        const isControlled = value !== undefined;
+        const valueProps = isControlled ? { value } : { defaultValue };
+        const id = propId ?? generatedId;
+        const infoId = `${id}-info`;
         const isTextarea = type === 'textarea';
+        const infoMessages = (
+            Array.isArray(info) ? info : info ? [info] : []
+        ).filter(Boolean);
+        const hasInfo = infoMessages.length > 0;
+
+        const a11yProps = {
+            id,
+            $status: status,
+            'aria-invalid': status === 'error' || undefined,
+            'aria-describedby': hasInfo ? infoId : undefined,
+        };
 
         return (
             <StyledInputWrapper>
@@ -88,14 +89,13 @@ const Input = forwardRef<InputElement, InputProps>(
                 {isTextarea ? (
                     <Flex direction="column" gap={theme.spacing}>
                         <StyledTextarea
-                            {...(restProps as any)}
-                            id={id}
-                            $status={status}
+                            {...(restProps as TextareaHTMLAttributes<HTMLTextAreaElement>)}
+                            {...a11yProps}
                             ref={ref as Ref<HTMLTextAreaElement>}
-                            value={value}
-                            onChange={handleChange}
+                            {...valueProps}
+                            onChange={onChange}
                         />
-                        {actions?.length && (
+                        {actions && actions.length > 0 && (
                             <Actions
                                 actions={actions}
                                 style={{ alignSelf: 'flex-end' }}
@@ -115,15 +115,14 @@ const Input = forwardRef<InputElement, InputProps>(
                                 </StyledInputAdornment>
                             )}
                             <StyledInput
-                                {...restProps}
-                                id={id}
-                                $status={status}
+                                {...(restProps as InputHTMLAttributes<HTMLInputElement>)}
+                                {...a11yProps}
                                 ref={ref as Ref<HTMLInputElement>}
                                 $hasStartAdornment={!!initialAdornment}
                                 $hasEndAdornment={!!endAdornment}
-                                value={value}
+                                {...valueProps}
                                 type={type}
-                                onChange={handleChange}
+                                onChange={onChange}
                             />
                             {endAdornment && (
                                 <StyledInputAdornment
@@ -135,19 +134,21 @@ const Input = forwardRef<InputElement, InputProps>(
                                 </StyledInputAdornment>
                             )}
                         </StyledInputContainer>
-                        {actions?.length && <Actions actions={actions} />}
+                        {actions && actions.length > 0 && (
+                            <Actions actions={actions} />
+                        )}
                     </Flex>
                 )}
-                <StyledInfo>
-                    {info &&
-                        (Array.isArray(info) ? (
-                            info.map((message, index) => (
-                                <span key={index}>{message}</span>
-                            ))
-                        ) : (
-                            <span>{info}</span>
-                        ))}
-                </StyledInfo>
+                {hasInfo && (
+                    <StyledInfo
+                        id={infoId}
+                        role={status === 'error' ? 'alert' : undefined}
+                    >
+                        {infoMessages.map((message, index) => {
+                            return <span key={index}>{message}</span>;
+                        })}
+                    </StyledInfo>
+                )}
             </StyledInputWrapper>
         );
     },
